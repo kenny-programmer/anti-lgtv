@@ -59,7 +59,8 @@ function group(
     signupDeadline: deadline,
     raffledAt: options.raffled ? new Date(deadline.getTime() + HOUR) : null,
     isAdmin: viewer.isOrganizer,
-    me: { membershipId: viewer.id, displayName: viewer.displayName },
+    me: { membershipId: viewer.id, displayName: viewer.displayName, wishlist: "Wool socks (size 40), a good notebook, dark chocolate." },
+    missingWishlistCount: 0,
     members,
     myMatch: options.match ?? null,
   };
@@ -83,7 +84,7 @@ export function groupFixture(scene: Scene, now: Date): GroupView | null {
         memberCount: 5,
         viewerIndex: 2,
         raffled: true,
-        match: { revealed: false, receiverName: null },
+        match: { revealed: false, receiverName: null, receiverWishlist: null },
       });
     case "group-raffled-revealed":
       return group(now, {
@@ -91,7 +92,12 @@ export function groupFixture(scene: Scene, now: Date): GroupView | null {
         memberCount: 5,
         viewerIndex: 2,
         raffled: true,
-        match: { revealed: true, receiverName: "Signe" },
+        match: {
+          revealed: true,
+          receiverName: "Signe",
+          receiverWishlist:
+            "A linen apron, loose-leaf Earl Grey, anything by Tove Jansson.\n\nNo candles, please.",
+        },
       });
     default:
       return null;

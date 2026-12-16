@@ -57,12 +57,12 @@ describe("getGroupForMember", () => {
 describe("listGroupsForUser", () => {
   it("lists only the user's own groups with member counts and admin flags", async () => {
     const [ann, bob, cy] = await makeUsers(t.db, 3);
-    const mine = await createGroup(t.db, { userId: ann.id, name: "Mine", displayName: "Ann", signupDeadline: DEADLINE, now: T0 });
-    const theirs = await createGroup(t.db, { userId: bob.id, name: "Theirs", displayName: "Bob", signupDeadline: DEADLINE, now: T0 });
-    const other = await createGroup(t.db, { userId: cy.id, name: "Unrelated", displayName: "Cy", signupDeadline: DEADLINE, now: T0 });
+    const mine = await createGroup(t.db, { userId: ann.id, name: "Mine", displayName: "Ann", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
+    const theirs = await createGroup(t.db, { userId: bob.id, name: "Theirs", displayName: "Bob", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
+    const other = await createGroup(t.db, { userId: cy.id, name: "Unrelated", displayName: "Cy", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
     if (!mine.ok || !theirs.ok || !other.ok) throw new Error("setup failed");
-    await joinGroup(t.db, { userId: cy.id, inviteCode: mine.group.inviteCode, displayName: "Cyrus", now: T0 });
-    await joinGroup(t.db, { userId: ann.id, inviteCode: theirs.group.inviteCode, displayName: "Annie", now: T0 });
+    await joinGroup(t.db, { userId: cy.id, inviteCode: mine.group.inviteCode, displayName: "Cyrus", wishlist: "Socks", now: T0 });
+    await joinGroup(t.db, { userId: ann.id, inviteCode: theirs.group.inviteCode, displayName: "Annie", wishlist: "Socks", now: T0 });
 
     const groups = await listGroupsForUser(t.db, ann.id);
     const byName = Object.fromEntries(groups.map((g) => [g.name, g]));

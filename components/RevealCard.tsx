@@ -8,7 +8,7 @@ import { GiftTag } from "@/components/GiftTag";
 import { HangingTag, TAG_NUDGE } from "@/components/HangingTag";
 import { LotteryStage } from "@/components/LotteryStage";
 import { prefersReducedMotion, scrollToCenter } from "@/components/scroll-motion";
-import { buttonPrimary, monoLabel } from "@/components/ui";
+import { buttonPrimary, buttonSecondary, monoLabel } from "@/components/ui";
 import { BALL_COUNT } from "@/lib/lottery";
 
 type Phase = "idle" | "loading" | "drawing" | "done";
@@ -24,6 +24,8 @@ export type TagFace = "waiting" | "landing" | "done";
 export function RevealTag({
   face,
   name,
+  wishlist = null,
+  flipped = false,
   celebrate = false,
   tagRef,
   nameRef,
@@ -31,6 +33,9 @@ export function RevealTag({
 }: {
   face: TagFace;
   name: string | null;
+  /** The drawn person's wishlist: the back of the tag, once drawn. */
+  wishlist?: string | null;
+  flipped?: boolean;
   celebrate?: boolean;
   tagRef?: RefObject<HTMLDivElement | null>;
   nameRef?: RefObject<HTMLSpanElement | null>;
@@ -50,7 +55,10 @@ export function RevealTag({
               <div className="h-10" />
             </GiftTag>
           ) : (
-            <GiftTag label={null} stringLength={0}>
+            <div className="flip">
+              <div className="flip-inner" data-flipped={flipped}>
+                <div className="flip-face" aria-hidden={flipped} inert={flipped}>
+                  <GiftTag label={null} stringLength={0}>
               {/* Purely visual: the name is announced once by the status element. */}
               <div aria-hidden="true">
                 <p className={monoLabel}>You are gifting</p>
@@ -70,7 +78,20 @@ export function RevealTag({
                   </span>
                 ) : null}
               </div>
-            </GiftTag>
+                  </GiftTag>
+                </div>
+                {face === "done" && wishlist !== null ? (
+                  <div className="flip-face flip-back" aria-hidden={!flipped} inert={!flipped}>
+                    <GiftTag label="Their wishlist" stringLength={0}>
+                      <p className="mt-2 max-h-[14rem] min-h-[6.5rem] overflow-y-auto whitespace-pre-line break-words font-serif text-xl leading-snug text-ink">
+                        {wishlist}
+                      </p>
+                      <div className="h-10" />
+                    </GiftTag>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           )}
           {celebrate ? <Confetti /> : null}
         </div>
@@ -82,13 +103,17 @@ export function RevealTag({
 export function RevealCard({
   groupId,
   revealedName,
+  revealedWishlist,
 }: {
   groupId: string;
   decoys: string[];
   revealedName: string | null;
+  revealedWishlist: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>(revealedName ? "done" : "idle");
   const [name, setName] = useState<string | null>(revealedName);
+  const [wishlist, setWishlist] = useState<string | null>(revealedWishlist);
+  const [flipped, setFlipped] = useState(false);
   const [paperOut, setPaperOut] = useState(false);
   const [chosen, setChosen] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +137,8 @@ export function RevealCard({
     }
     setPhase("idle");
     setName(null);
+    setWishlist(null);
+    setFlipped(false);
     setError(message);
   }
 
@@ -135,6 +162,7 @@ export function RevealCard({
         return;
       }
       setName(result.name);
+      setWishlist(result.wishlist);
       if (!animate) setPhase("done");
     } catch {
       if (!cancelled.current) stop("Something went wrong. Please try again.");
@@ -162,6 +190,14 @@ export function RevealCard({
     }
   }, [celebrate]);
 
+  useEffect(() => {
+    // After the name has sunk in, the tag turns over to show the wishlist.
+    // Reduced motion keeps the name up; the button below turns it instead.
+    if (!celebrate || prefersReducedMotion()) return;
+    const timer = window.setTimeout(() => setFlipped(true), 2200);
+    return () => window.clearTimeout(timer);
+  }, [celebrate]);
+
   const face: TagFace =
     phase === "done" ? "done" : phase === "drawing" && paperOut ? "landing" : "waiting";
   const busy = phase === "loading" || phase === "drawing";
@@ -173,6 +209,8 @@ export function RevealCard({
         <RevealTag
           face={face}
           name={name}
+          wishlist={wishlist}
+          flipped={flipped}
           celebrate={celebrate}
           tagRef={tagRef}
           nameRef={nameRef}
@@ -190,7 +228,19 @@ export function RevealCard({
         ) : null}
       </div>
       {phase === "done" ? (
-        <p className="mt-8 text-muted">Keep it secret. Only you can see this.</p>
+        <>
+          {wishlist !== null ? (
+            <button
+              type="button"
+              onClick={() => setFlipped((value) => !value)}
+              className={`${buttonSecondary} mt-8`}
+              aria-pressed={flipped}
+            >
+              {flipped ? "Back to the name" : "See their wishlist"}
+            </button>
+          ) : null}
+          <p className="mt-6 text-muted">Keep it secret. Only you can see this.</p>
+        </>
       ) : (
         <>
           <p className={`${monoLabel} mt-10 text-muted`}>The names are drawn</p>
@@ -214,7 +264,7 @@ export function RevealCard({
       )}
       <p className="sr-only" role="status" aria-live="polite">
         {phase === "done" && name
-          ? `You are gifting ${name}`
+          ? `You are gifting ${name}.${wishlist ? ` Their wishlist: ${wishlist}` : ""}`
           : phase === "drawing" || phase === "loading"
             ? "Drawing your match"
             : ""}

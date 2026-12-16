@@ -6,7 +6,7 @@ export type RunRaffleResult =
   | { ok: true; assignmentCount: number }
   | {
       ok: false;
-      error: "not_found" | "not_admin" | "too_early" | "already_raffled" | "not_enough_members";
+      error: "not_found" | "not_admin" | "too_early" | "already_raffled" | "not_enough_members" | "missing_wishlists";
     };
 
 export async function runRaffle(
@@ -43,12 +43,15 @@ export async function runRaffle(
       throw new Rollback<RunRaffleResult>({ ok: false, error: "already_raffled" });
     }
 
-    const members = await q<{ id: string }>(
-      "SELECT id FROM memberships WHERE group_id = $1 ORDER BY id",
+    const members = await q<{ id: string; wishlist: string }>(
+      "SELECT id, wishlist FROM memberships WHERE group_id = $1 ORDER BY id",
       [input.groupId],
     );
     if (members.length < MIN_MEMBERS) {
       throw new Rollback<RunRaffleResult>({ ok: false, error: "not_enough_members" });
+    }
+    if (members.some((member) => member.wishlist === "")) {
+      throw new Rollback<RunRaffleResult>({ ok: false, error: "missing_wishlists" });
     }
 
     const pairs = drawAssignments(members.map((member) => member.id));
@@ -63,7 +66,7 @@ export async function runRaffle(
 }
 
 export type RevealResult =
-  | { ok: true; receiverName: string }
+  | { ok: true; receiverName: string; receiverWishlist: string }
   | { ok: false; error: "no_assignment" };
 
 export async function revealAssignment(
@@ -72,16 +75,16 @@ export async function revealAssignment(
 ): Promise<RevealResult> {
   if (!isUuid(input.groupId)) return { ok: false, error: "no_assignment" };
 
-  const rows = await query<{ receiverName: string }>(
+  const rows = await query<{ receiverName: string; receiverWishlist: string }>(
     db,
     `UPDATE assignments a SET revealed_at = COALESCE(a.revealed_at, $3)
      FROM memberships giver, memberships receiver
      WHERE a.group_id = $1
        AND giver.id = a.giver_membership_id AND giver.user_id = $2
        AND receiver.id = a.receiver_membership_id
-     RETURNING receiver.display_name AS "receiverName"`,
+     RETURNING receiver.display_name AS "receiverName", receiver.wishlist AS "receiverWishlist"`,
     [input.groupId, input.userId, input.now ?? new Date()],
   );
   if (!rows[0]) return { ok: false, error: "no_assignment" };
-  return { ok: true, receiverName: rows[0].receiverName };
+  return { ok: true, receiverName: rows[0].receiverName, receiverWishlist: rows[0].receiverWishlist };
 }

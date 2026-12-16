@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { readString } from "@/lib/form-data";
 import type { FormState } from "@/lib/form-state";
 import { changeSignupDeadline, closeSignupsNow } from "@/lib/group-settings";
+import { updateWishlist } from "@/lib/groups";
 import { MIN_MEMBERS } from "@/lib/group-status";
 import { revealAssignment, runRaffle } from "@/lib/raffle-service";
 import { requireUser } from "@/lib/session";
@@ -15,6 +16,7 @@ const RAFFLE_MESSAGES = {
   too_early: "The raffle can only run after the signup deadline.",
   already_raffled: "The names have already been drawn.",
   not_enough_members: `You need at least ${MIN_MEMBERS} people before the raffle can run.`,
+  missing_wishlists: "Everyone needs a wishlist before the raffle can run.",
 } as const;
 
 export async function runRaffleAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -28,11 +30,11 @@ export async function runRaffleAction(_prev: FormState, formData: FormData): Pro
 
 export async function revealMatchAction(
   groupId: string,
-): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; name: string; wishlist: string } | { ok: false; error: string }> {
   const user = await requireUser();
   const result = await revealAssignment(getDb(), { groupId, userId: user.id });
   if (!result.ok) return { ok: false, error: "No match is available yet." };
-  return { ok: true, name: result.receiverName };
+  return { ok: true, name: result.receiverName, wishlist: result.receiverWishlist };
 }
 
 const SETTINGS_MESSAGES = {
@@ -66,4 +68,23 @@ export async function changeDeadlineAction(
   if (!result.ok) return { error: SETTINGS_MESSAGES[result.error] };
   revalidatePath(`/groups/${groupId}`);
   return { error: null };
+}
+
+const WISHLIST_MESSAGES = {
+  invalid_wishlist: "Add your wishlist (up to 1000 characters).",
+  not_found: "We could not find that group.",
+  raffled: "The names are drawn, so wishlists can no longer change.",
+} as const;
+
+export async function updateWishlistAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  const groupId = readString(formData, "groupId");
+  const wishlist = readString(formData, "wishlist");
+  const result = await updateWishlist(getDb(), { groupId, userId: user.id, wishlist });
+  if (!result.ok) return { error: WISHLIST_MESSAGES[result.error], values: { wishlist } };
+  revalidatePath(`/groups/${groupId}`);
+  return { error: null, values: { wishlist, saved: "1" } };
 }

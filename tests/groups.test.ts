@@ -39,7 +39,7 @@ describe("createGroup", () => {
     const result = await createGroup(t.db, {
       userId: owner.id,
       name: "  Office   Santa ",
-      displayName: "Ann",
+      displayName: "Ann", wishlist: "Socks",
       signupDeadline: DEADLINE,
       now: T0,
     });
@@ -54,7 +54,7 @@ describe("createGroup", () => {
 
   it("makes the creator a member under the chosen display name", async () => {
     const [owner] = await makeUsers(t.db, 1);
-    await createGroup(t.db, { userId: owner.id, name: "G", displayName: " Ann  B ", signupDeadline: DEADLINE, now: T0 });
+    await createGroup(t.db, { userId: owner.id, name: "G", displayName: " Ann  B ", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
     const rows = await query<{ display_name: string; user_id: string }>(
       t.db,
       "SELECT display_name, user_id FROM memberships",
@@ -77,7 +77,7 @@ describe("createGroup", () => {
     const result = await createGroup(t.db, {
       userId: owner.id,
       name: "Group",
-      displayName: "Ann",
+      displayName: "Ann", wishlist: "Socks",
       signupDeadline: DEADLINE,
       now: T0,
       ...overrides,
@@ -94,7 +94,7 @@ describe("createGroup", () => {
       const result = await createGroup(t.db, {
         userId: owner.id,
         name: `Group ${i}`,
-        displayName: `Ann ${i}`,
+        displayName: `Ann ${i}`, wishlist: "Socks",
         signupDeadline: DEADLINE,
         now: T0,
       });
@@ -110,7 +110,7 @@ describe("joinGroup", () => {
     const created = await createGroup(t.db, {
       userId: owner.id,
       name: "Family",
-      displayName: "Ann",
+      displayName: "Ann", wishlist: "Socks",
       signupDeadline: DEADLINE,
       now: T0,
     });
@@ -121,7 +121,7 @@ describe("joinGroup", () => {
   it("joins with a valid code regardless of case, dashes and spaces", async () => {
     const { guest, group } = await setup();
     const typed = ` ${formatInviteCode(group.inviteCode).toLowerCase()} `;
-    const result = await joinGroup(t.db, { userId: guest.id, inviteCode: typed, displayName: " Bob ", now: T0 });
+    const result = await joinGroup(t.db, { userId: guest.id, inviteCode: typed, displayName: " Bob ", wishlist: "Socks", now: T0 });
     expect(result).toEqual({ ok: true, groupId: group.id });
     const rows = await query<{ display_name: string }>(
       t.db,
@@ -133,41 +133,41 @@ describe("joinGroup", () => {
 
   it("rejects an unknown code and a malformed code", async () => {
     const { guest } = await setup();
-    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: "ZZZZ-9999", displayName: "Bob", now: T0 })).toEqual({ ok: false, error: "unknown_code" });
-    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: "nope", displayName: "Bob", now: T0 })).toEqual({ ok: false, error: "unknown_code" });
+    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: "ZZZZ-9999", displayName: "Bob", wishlist: "Socks", now: T0 })).toEqual({ ok: false, error: "unknown_code" });
+    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: "nope", displayName: "Bob", wishlist: "Socks", now: T0 })).toEqual({ ok: false, error: "unknown_code" });
     expect(await count("memberships")).toBe(1);
   });
 
   it("rejects a blank display name", async () => {
     const { guest, group } = await setup();
-    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "  ", now: T0 })).toEqual({ ok: false, error: "invalid_display_name" });
+    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "  ", wishlist: "Socks", now: T0 })).toEqual({ ok: false, error: "invalid_display_name" });
   });
 
   it("tells an existing member they are already in, with the group id", async () => {
     const { owner, group } = await setup();
-    expect(await joinGroup(t.db, { userId: owner.id, inviteCode: group.inviteCode, displayName: "Another", now: T0 })).toEqual({ ok: false, error: "already_member", groupId: group.id });
+    expect(await joinGroup(t.db, { userId: owner.id, inviteCode: group.inviteCode, displayName: "Another", wishlist: "Socks", now: T0 })).toEqual({ ok: false, error: "already_member", groupId: group.id });
   });
 
   it("rejects a display name already used in the group, ignoring case", async () => {
     const { guest, group } = await setup();
-    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "ANN", now: T0 })).toEqual({ ok: false, error: "name_taken" });
+    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "ANN", wishlist: "Socks", now: T0 })).toEqual({ ok: false, error: "name_taken" });
     expect(await count("memberships")).toBe(1);
   });
 
   it("closes signups at the deadline", async () => {
     const { guest, group } = await setup();
     const justBefore = new Date(DEADLINE.getTime() - 1000);
-    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "Bob", now: DEADLINE })).toEqual({ ok: false, error: "closed" });
-    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "Bob", now: justBefore })).ok).toBe(true);
+    expect(await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "Bob", wishlist: "Socks", now: DEADLINE })).toEqual({ ok: false, error: "closed" });
+    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: group.inviteCode, displayName: "Bob", wishlist: "Socks", now: justBefore })).ok).toBe(true);
   });
 
   it("lets one person be in several groups under different names", async () => {
     const [owner1, owner2, guest] = await makeUsers(t.db, 3);
-    const g1 = await createGroup(t.db, { userId: owner1.id, name: "Friends", displayName: "Ann", signupDeadline: DEADLINE, now: T0 });
-    const g2 = await createGroup(t.db, { userId: owner2.id, name: "Work", displayName: "Cy", signupDeadline: DEADLINE, now: T0 });
+    const g1 = await createGroup(t.db, { userId: owner1.id, name: "Friends", displayName: "Ann", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
+    const g2 = await createGroup(t.db, { userId: owner2.id, name: "Work", displayName: "Cy", wishlist: "Socks", signupDeadline: DEADLINE, now: T0 });
     if (!g1.ok || !g2.ok) throw new Error("setup failed");
-    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: g1.group.inviteCode, displayName: "Bobby", now: T0 })).ok).toBe(true);
-    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: g2.group.inviteCode, displayName: "Robert", now: T0 })).ok).toBe(true);
+    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: g1.group.inviteCode, displayName: "Bobby", wishlist: "Socks", now: T0 })).ok).toBe(true);
+    expect((await joinGroup(t.db, { userId: guest.id, inviteCode: g2.group.inviteCode, displayName: "Robert", wishlist: "Socks", now: T0 })).ok).toBe(true);
     const rows = await query<{ display_name: string }>(
       t.db,
       "SELECT display_name FROM memberships WHERE user_id = $1 ORDER BY display_name",

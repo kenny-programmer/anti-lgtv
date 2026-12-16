@@ -41,7 +41,7 @@ describe("closeSignupsNow", () => {
     const joined = await joinGroup(t.db, {
       userId: late.id,
       inviteCode,
-      displayName: "Late",
+      displayName: "Late", wishlist: "Socks",
       now: new Date(NOW.getTime() + 1000),
     });
     expect(joined).toEqual({ ok: false, error: "closed" });

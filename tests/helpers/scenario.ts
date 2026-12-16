@@ -24,7 +24,7 @@ export async function makeGroup(
   const created = await createGroup(db, {
     userId: users[0].id,
     name: "Test Group",
-    displayName: "Member 1",
+    displayName: "Member 1", wishlist: "Socks",
     signupDeadline: DEADLINE,
     now: T0,
   });
@@ -33,7 +33,7 @@ export async function makeGroup(
     const joined = await joinGroup(db, {
       userId: users[i].id,
       inviteCode: created.group.inviteCode,
-      displayName: `Member ${i + 1}`,
+      displayName: `Member ${i + 1}`, wishlist: "Socks",
       now: new Date(T0.getTime() + HOUR),
     });
     if (!joined.ok) throw new Error(`joinGroup failed: ${joined.error}`);

@@ -8,6 +8,7 @@ import { RevealCard } from "@/components/RevealCard";
 import { ScrollOnArrival } from "@/components/ScrollOnArrival";
 import { SignupSettings } from "@/components/SignupSettings";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WishlistEditor } from "@/components/WishlistEditor";
 import { buttonSecondary, monoLabel } from "@/components/ui";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MIN_MEMBERS, getGroupStatus } from "@/lib/group-status";
@@ -96,6 +97,14 @@ export function GroupPageView({ group, now }: { group: GroupView; now: Date }) {
                       Everyone who signed up is listed here. When you are ready, draw the names.
                       This can only be done once.
                     </p>
+                    {group.missingWishlistCount > 0 ? (
+                      <p className="mb-4 text-sm font-medium text-accent">
+                        {group.missingWishlistCount === 1
+                          ? "1 person still needs to add a wishlist."
+                          : `${group.missingWishlistCount} people still need to add a wishlist.`}{" "}
+                        The raffle runs once everyone has one.
+                      </p>
+                    ) : null}
                     <RaffleButton groupId={group.id} memberCount={group.members.length} />
                   </>
                 ) : (
@@ -114,6 +123,10 @@ export function GroupPageView({ group, now }: { group: GroupView; now: Date }) {
               />
             ) : null}
 
+            {status !== "raffled" ? (
+              <WishlistEditor groupId={group.id} wishlist={group.me.wishlist} />
+            ) : null}
+
             {status === "raffled" ? (
               group.myMatch ? (
                 <ScrollOnArrival id={group.id}>
@@ -123,6 +136,7 @@ export function GroupPageView({ group, now }: { group: GroupView; now: Date }) {
                       .filter((member) => member.id !== group.me.membershipId)
                       .map((member) => member.displayName)}
                     revealedName={group.myMatch.receiverName}
+                    revealedWishlist={group.myMatch.receiverWishlist}
                   />
                 </ScrollOnArrival>
               ) : (

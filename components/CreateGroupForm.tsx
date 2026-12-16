@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { createGroupAction } from "@/app/groups/new/actions";
 import { DeadlineInput } from "@/components/DeadlineInput";
 import { FormAlert } from "@/components/FormAlert";
-import { buttonPrimary, inputClass } from "@/components/ui";
+import { buttonPrimary, inputClass, textareaClass } from "@/components/ui";
 import type { FormState } from "@/lib/form-state";
 
 const initialState: FormState = { error: null };
@@ -49,6 +49,27 @@ export function CreateGroupForm() {
         />
         <p className="mt-2 text-sm text-muted">
           This is what the group sees. We never show your Google name.
+        </p>
+      </div>
+      <div>
+        <label
+          htmlFor="wishlist"
+          className="block font-mono text-xs font-medium uppercase tracking-[0.08em]"
+        >
+          Your wishlist
+        </label>
+        <textarea
+          id="wishlist"
+          name="wishlist"
+          required
+          maxLength={1000}
+          rows={4}
+          defaultValue={state.values?.wishlist ?? ""}
+          placeholder="Things you would love to get, sizes, favourite colours..."
+          className={`${textareaClass} mt-2`}
+        />
+        <p className="mt-2 text-sm text-muted">
+          Only the person who draws you will see this, after the names are drawn.
         </p>
       </div>
       <div>

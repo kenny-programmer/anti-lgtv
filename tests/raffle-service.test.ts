@@ -91,7 +91,7 @@ describe("runRaffle", () => {
     const { users, groupId, inviteCode } = await makeGroup(t.db, 3);
     await runRaffle(t.db, { groupId, userId: users[0].id, now: AFTER_DEADLINE });
     const [, , , late] = await makeUsers(t.db, 4);
-    const result = await joinGroup(t.db, { userId: late.id, inviteCode, displayName: "Late", now: new Date(T0.getTime() + 2 * HOUR) });
+    const result = await joinGroup(t.db, { userId: late.id, inviteCode, displayName: "Late", wishlist: "Socks", now: new Date(T0.getTime() + 2 * HOUR) });
     expect(result).toEqual({ ok: false, error: "closed" });
   });
 });
@@ -145,11 +145,15 @@ describe("revealAssignment", () => {
     await runRaffle(t.db, { groupId, userId: users[0].id, now: AFTER_DEADLINE });
 
     const before = await getGroupForMember(t.db, { groupId, userId: users[1].id });
-    expect(before?.myMatch).toEqual({ revealed: false, receiverName: null });
+    expect(before?.myMatch).toEqual({ revealed: false, receiverName: null, receiverWishlist: null });
 
     const result = await revealAssignment(t.db, { groupId, userId: users[1].id });
     if (!result.ok) throw new Error("reveal failed");
     const after = await getGroupForMember(t.db, { groupId, userId: users[1].id });
-    expect(after?.myMatch).toEqual({ revealed: true, receiverName: result.receiverName });
+    expect(after?.myMatch).toEqual({
+      revealed: true,
+      receiverName: result.receiverName,
+      receiverWishlist: result.receiverWishlist,
+    });
   });
 });
